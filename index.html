@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trip log">
+<meta name="theme-color" content="#2F6F5E" id="themecolor">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Trip log</title>
+<style>
+:root { color-scheme: light; --accent: #2F6F5E; --on: #FFFFFF; --page: #F6F4EF; --card: #FFFFFF; --ink: #1B1F23; --muted: #5B6470; --line: #CFC9BB; --tint: #E3EEE9; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.3 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+main { max-width: 430px; margin: 0 auto; padding: calc(40px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; }
+h1 { margin: 0; font-size: 22px; }
+h2 { margin: 0; font-size: 15px; }
+.muted { color: var(--muted); font-size: 13px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.total { background: var(--accent); color: var(--on); border-radius: 16px; padding: 18px 20px; }
+.total .big { font-size: 34px; font-weight: 700; margin-top: 2px; }
+.total .small { font-size: 13px; margin-top: 6px; opacity: .9; }
+.row { display: flex; gap: 10px; align-items: flex-end; }
+.field { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+label { font-size: 13px; font-weight: 600; }
+input { height: 48px; width: 100%; padding: 0 12px; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+input:disabled { opacity: .5; }
+#amt { height: 52px; font-size: 22px; font-weight: 600; }
+.seg { display: flex; height: 52px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.seg button { min-width: 58px; padding: 0 10px; border: 0; background: var(--card); color: var(--ink); font: inherit; font-weight: 600; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on); }
+button.main { height: 52px; border: 0; border-radius: 14px; background: var(--accent); color: var(--on); font: inherit; font-weight: 600; }
+button.second { height: 52px; border: 2px solid var(--accent); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; font-weight: 600; }
+button.quiet { height: 44px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; }
+button:disabled { opacity: .45; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+summary { min-height: 36px; display: flex; align-items: center; color: var(--muted); font-size: 14px; cursor: pointer; }
+details .field { margin-top: 10px; }
+.bars { display: flex; flex-direction: column; gap: 10px; }
+.line { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.bar { height: 8px; border-radius: 4px; background: var(--line); margin-top: 4px; opacity: .6; }
+.bar i { display: block; height: 8px; border-radius: 4px; background: var(--accent); opacity: 1; }
+.bar i.grey { background: var(--muted); }
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.day { font-size: 12px; font-weight: 600; color: var(--muted); margin: 8px 0 2px; }
+ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+li { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+li.phone { padding-right: 6px; }
+li.kid { margin-left: 18px; min-height: 40px; }
+li .what { flex: 1; min-width: 0; }
+li .what b, li .what span.sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+li .what span.sub { font-size: 12px; color: var(--muted); }
+li .amt { font-weight: 600; white-space: nowrap; }
+li button { min-width: 44px; height: 44px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; border-radius: 10px; }
+.pill { margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: var(--tint); color: var(--ink); font-size: 11px; font-weight: 600; }
+#msg { min-height: 18px; font-size: 13px; }
+#msg.bad { color: #B3261E; }
+#warn { padding: 10px 12px; border-radius: 12px; background: #FBE9E7; color: #8A241A; font-size: 13px; }
+textarea { width: 100%; min-height: 120px; padding: 10px; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+
+<section id="empty" class="card">
+<h1>Trip log</h1>
+<p style="margin: 0">Load a trip file to begin.</p>
+<p class="muted" style="margin: 0">In Budget, open Settings, then Create trip file. Send the file to this phone (AirDrop, say), then choose it here.</p>
+<button type="button" class="main" id="loadFirst">Load trip file</button>
+<div id="msg0" role="status" class="muted"></div>
+</section>
+
+<div id="trip" hidden style="display: contents">
+<div>
+<h1 id="title"></h1>
+<div class="muted" id="sub"></div>
+</div>
+
+<div id="warn" hidden>This phone isn’t keeping this page’s entries. Tap Save log file before you close it, or they’ll be lost.</div>
+
+<div class="total">
+<div>Spent so far</div>
+<div class="big" id="bigtotal"></div>
+<div class="small" id="split"></div>
+</div>
+
+<div class="card">
+<div class="row">
+<div class="field">
+<label for="amt">Amount</label>
+<input id="amt" inputmode="decimal" autocomplete="off" placeholder="0.00">
+</div>
+<div class="seg" role="group" aria-label="Currency">
+<button type="button" id="fx" aria-pressed="true"></button>
+<button type="button" id="nzd" aria-pressed="false">NZD</button>
+</div>
+</div>
+<div class="field" id="rateRow">
+<label for="rate" id="ratelabel"></label>
+<input id="rate" inputmode="decimal" autocomplete="off" placeholder="e.g. 1.08">
+</div>
+<div class="field">
+<label for="note">What was it?</label>
+<input id="note" autocomplete="off" placeholder="Coffee">
+</div>
+<details>
+<summary>More details: reference, date</summary>
+<div class="field">
+<label for="ref">Reference or note (optional)</label>
+<input id="ref" autocomplete="off" placeholder="e.g. lunch with Sam">
+</div>
+<div class="field">
+<label for="date">Date</label>
+<input id="date" type="date">
+</div>
+</details>
+<button type="button" class="main" id="add">Add entry</button>
+<div id="msg" role="status" aria-live="polite"></div>
+</div>
+
+<div class="card" id="catcard">
+<h2>By category</h2>
+<div class="bars" id="cats"></div>
+</div>
+
+<div class="top">
+<h2>Transactions</h2>
+<span class="muted">newest first</span>
+</div>
+<div id="list"></div>
+
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px">
+<button type="button" class="main" id="save">Save log file</button>
+<div class="muted" style="text-align: center" id="filed"></div>
+<button type="button" class="second" id="copy">Copy log</button>
+<div class="muted" style="text-align: center">At home, open the file (or paste the copy) in Budget: Inbox, then Paste log.</div>
+<textarea id="out" readonly hidden aria-label="The log text"></textarea>
+<button type="button" class="quiet" id="dl" hidden>Download the file instead</button>
+<div style="display: flex; justify-content: space-between">
+<button type="button" class="quiet" id="loadBtn">Load a file</button>
+<button type="button" class="quiet" id="clear">Clear logged entries</button>
+</div>
+</div>
+</div>
+
+<input type="file" id="load" hidden>
+</main>
+
+<script>
+const STORE = "budget-trip-page-v1";
+const $ = id => document.getElementById(id);
+const HOME = "NZD";
+const SYMBOLS = { NZD: "NZ$", AUD: "A$", USD: "US$", CAD: "C$", SGD: "S$", HKD: "HK$", FJD: "FJ$", EUR: "€", GBP: "£", JPY: "¥", CNY: "CN¥", KRW: "₩", INR: "₹" };
+let trip = null, entries = [], rate = "", currency = "", pendingDelete = null, pendingClear = false, confirmReplace = null;
+const filed = new Set();                                       // phone ids that are in a file you saved or loaded this time
+
+// ---- the same id the app works out for an entry (a SHA-1 of what it says), so an entry that's already in Budget isn't counted twice
+function sha1(text) {
+  const bytes = Array.from(new TextEncoder().encode(text)), bits = bytes.length * 8;
+  bytes.push(0x80);
+  while (bytes.length % 64 !== 56) bytes.push(0);
+  for (let i = 7; i >= 0; i--) bytes.push(i >= 4 ? 0 : (bits >>> (i * 8)) & 255);
+  let h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE, h3 = 0x10325476, h4 = 0xC3D2E1F0;
+  const w = new Array(80);
+  for (let o = 0; o < bytes.length; o += 64) {
+    for (let i = 0; i < 16; i++) w[i] = (bytes[o + 4 * i] << 24) | (bytes[o + 4 * i + 1] << 16) | (bytes[o + 4 * i + 2] << 8) | bytes[o + 4 * i + 3];
+    for (let i = 16; i < 80; i++) { const x = w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]; w[i] = (x << 1) | (x >>> 31); }
+    let a = h0, b = h1, c = h2, d = h3, e = h4;
+    for (let i = 0; i < 80; i++) {
+      let f, k;
+      if (i < 20) { f = (b & c) | (~b & d); k = 0x5A827999; }
+      else if (i < 40) { f = b ^ c ^ d; k = 0x6ED9EBA1; }
+      else if (i < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8F1BBCDC; }
+      else { f = b ^ c ^ d; k = 0xCA62C1D6; }
+      const t = (((a << 5) | (a >>> 27)) + f + e + k + w[i]) | 0;
+      e = d; d = c; c = (b << 30) | (b >>> 2); b = a; a = t;
+    }
+    h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0; h4 = (h4 + e) | 0;
+  }
+  return [h0, h1, h2, h3, h4].map(h => (h >>> 0).toString(16).padStart(8, "0")).join("");
+}
+const rateText = r => (r === "" || r == null ? "" : parseFloat(r).toFixed(6).replace(/0+$/, "").replace(/\.$/, ""));
+const byDate = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+
+function sortedEntries() { return [...entries].sort(byDate); }
+
+function contentIds() {                                        // phone id -> the id the app gives it
+  const seen = {}, out = {};
+  sortedEntries().forEach(e => {
+    const key = [e.date, e.amount.toFixed(2), e.currency, e.currency === HOME ? "" : rateText(e.rate), e.note, e.reference || ""].join("|");
+    seen[key] = (seen[key] || 0) + 1;
+    out[e.id] = "CASH " + sha1(key + "|" + seen[key]).slice(0, 10);
+  });
+  return out;
+}
+
+// ---- helpers
+const number = text => parseFloat(String(text).trim().replace(",", "."));
+const clean = text => text.replace(/[|\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, "0")).join("");
+const sym = c => SYMBOLS[c] || c + " ";
+const money = (n, c) => (n < 0 ? "-" : "") + sym(c || HOME) + Math.abs(n).toLocaleString("en-NZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const inHome = e => Math.round((e.currency === HOME ? e.amount : e.amount * e.rate) * 100) / 100;
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dayLabel = iso => { const [y, m, d] = iso.split("-").map(Number); return DAYS[new Date(y, m - 1, d).getDay()] + " " + d + " " + MONTHS[m - 1]; };
+function say(text, bad, where) { const el = $(where || "msg"); el.textContent = text; el.className = bad ? "bad" : "muted"; if (!bad && !where) el.className = ""; }
+const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };
+
+// ---- the trip's colours (from the trip file; only plain #rrggbb is accepted)
+function applyTheme(t) {
+  const map = { accent: "--accent", on: "--on", page: "--page", card: "--card", ink: "--ink", muted: "--muted", line: "--line", tint: "--tint" };
+  Object.keys(map).forEach(k => {
+    if (t && /^#[0-9a-f]{6}$/i.test(t[k])) document.documentElement.style.setProperty(map[k], t[k]);
+    else document.documentElement.style.removeProperty(map[k]);
+  });
+  if (t && /^#[0-9a-f]{6}$/i.test(t.accent)) $("themecolor").content = t.accent;
+}
+
+// ---- keeping things on this phone
+function save() {
+  let ok = true;
+  try { localStorage.setItem(STORE, JSON.stringify({ trip, entries, rate, currency })); } catch (e) { ok = false; }
+  $("warn").hidden = ok;
+}
+function loadSaved() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) || "null");
+    if (s && s.trip && Array.isArray(s.trip.items)) { trip = s.trip; entries = s.entries || []; rate = s.rate || ""; currency = s.currency || trip.currency; }
+  } catch (e) { /* nothing kept yet */ }
+}
+
+// ---- drawing the page
+function render() {
+  $("empty").hidden = !!trip;
+  $("trip").hidden = !trip;
+  if (!trip) return;
+  applyTheme(trip.theme);
+  const ids = contentIds(), budgetIds = new Set(trip.items.map(i => i.id));
+  const here = entries.filter(e => !budgetIds.has(ids[e.id]));      // not in Budget yet
+  const net = i => i.amt + (i.kids || []).reduce((s, k) => s + k.amt, 0);
+  const fromBudget = -trip.items.reduce((s, i) => s + net(i), 0);
+  const fromHere = here.reduce((s, e) => s + inHome(e), 0);
+  $("title").textContent = trip.tag || "Trip";
+  $("sub").textContent = "Budget snapshot from " + dayLabel(trip.made) + " " + trip.made.slice(0, 4) + " · " + here.length + " logged on this phone";
+  $("bigtotal").textContent = money(fromBudget + fromHere);
+  $("split").textContent = money(fromBudget) + " from Budget + " + money(fromHere) + " logged here";
+
+  const cats = {};
+  trip.items.forEach(i => { cats[i.cat] = (cats[i.cat] || 0) - net(i); });
+  const shown = Object.entries(cats).filter(([, v]) => v > 0.004).sort((a, b) => b[1] - a[1]);
+  if (fromHere > 0.004) shown.push(["Logged here, not sorted yet", fromHere, true]);
+  const biggest = Math.max(1, ...shown.map(c => c[1]));
+  const box = $("cats");
+  box.replaceChildren();
+  shown.forEach(([name, value, grey]) => {
+    const wrap = el("div"), line = el("div", "line"), bar = el("div", "bar"), fill = el("i", grey ? "grey" : "");
+    line.append(el("span", "", name), el("b", "", money(value)));
+    fill.style.width = (value / biggest * 100).toFixed(0) + "%";
+    bar.append(fill);
+    wrap.append(line, bar);
+    box.append(wrap);
+  });
+  $("catcard").hidden = !shown.length;
+
+  const rows = trip.items.map(i => ({ date: i.date, name: i.name, sub: [i.cat, i.memo].filter(Boolean).join(" · "), amt: i.amt, kids: i.kids || [] }));
+  here.forEach(e => rows.push({ date: e.date, name: e.note, sub: [e.reference, e.currency === HOME ? "" : money(e.amount, e.currency)].filter(Boolean).join(" · "), amt: -inHome(e), kids: [], phone: e }));
+  rows.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (a.phone ? -1 : 0) - (b.phone ? -1 : 0)));
+  const list = $("list");
+  list.replaceChildren();
+  let current = null, ul = null;
+  rows.forEach(r => {
+    if (r.date !== current) { current = r.date; list.append(el("div", "day", dayLabel(r.date))); ul = el("ul"); list.append(ul); }
+    const li = el("li", r.phone ? "phone" : ""), what = el("div", "what"), name = el("b", "", r.name);
+    if (r.phone) name.append(el("span", "pill", "on this phone"));
+    what.append(name);
+    if (r.sub) what.append(el("span", "sub", r.sub));
+    const amt = el("div", "amt", (r.amt > 0 ? "+" : "") + money(Math.abs(r.amt)));
+    li.append(what, amt);
+    if (r.phone) {
+      const e = r.phone, del = el("button", "", pendingDelete === e.id ? "Sure?" : "Delete");
+      del.type = "button";
+      del.setAttribute("aria-label", "Delete " + e.note);
+      del.onclick = () => {
+        if (pendingDelete === e.id) { entries = entries.filter(x => x.id !== e.id); pendingDelete = null; save(); }
+        else { pendingDelete = e.id; setTimeout(() => { if (pendingDelete === e.id) { pendingDelete = null; render(); } }, 3000); }
+        render();
+      };
+      li.append(del);
+    }
+    ul.append(li);
+    r.kids.forEach(k => {
+      const kid = el("li", "kid"), w = el("div", "what"), amount = el("div", "amt", (k.amt > 0 ? "+" : "") + money(Math.abs(k.amt)));
+      w.append(el("span", "sub", "↳ " + k.name + (k.amt > 0 ? "  paid you back" : "")));
+      kid.append(w, amount);
+      ul.append(kid);
+    });
+  });
+
+  $("fx").textContent = trip.currency;
+  $("fx").setAttribute("aria-pressed", currency !== HOME);
+  $("nzd").setAttribute("aria-pressed", currency === HOME);
+  $("rateRow").hidden = currency === HOME;
+  $("ratelabel").textContent = "NZ$ for each " + trip.currency + " 1";
+  const open = entries.filter(e => !filed.has(e.id)).length;
+  $("copy").disabled = $("save").disabled = $("clear").disabled = !entries.length;
+  $("copy").textContent = "Copy log (" + entries.length + (entries.length === 1 ? " entry)" : " entries)");
+  $("filed").textContent = !entries.length ? "" : open ? open + (open === 1 ? " entry isn’t" : " entries aren’t") + " in a saved file yet." : "Everything is in your saved file.";
+  $("clear").textContent = pendingClear ? "Tap again to clear everything" : "Clear logged entries";
+  if (!$("out").hidden) { if (entries.length) $("out").value = logText(); else $("out").hidden = true; }
+}
+
+// ---- logging
+function setCurrency(c) { currency = c; save(); render(); }
+
+function add() {
+  const amount = number($("amt").value), r = number($("rate").value);
+  if (!(amount > 0)) { say("Enter the amount first.", true); $("amt").focus(); return; }
+  if (currency !== HOME && !(r > 0)) { say("Enter the rate: NZ$ for each " + trip.currency + " 1.", true); $("rate").focus(); return; }
+  entries.push({ id: newId(), date: $("date").value || today(), amount: Math.round(amount * 100) / 100, currency,
+                 rate: currency === HOME ? "" : r, note: clean($("note").value) || "(no note)", reference: clean($("ref").value) });
+  if (currency !== HOME) rate = $("rate").value;
+  save();
+  $("amt").value = $("note").value = $("ref").value = "";
+  say("Added.");
+  render();
+  $("amt").focus();
+}
+
+function logText() {
+  const lines = ["# Budget trip log v2", "# tag: " + trip.tag];
+  sortedEntries().forEach(e => lines.push([e.date, e.amount.toFixed(2), e.currency, e.currency === HOME ? "" : rateText(e.rate), e.note, e.reference || "", e.id].join(" | ")));
+  return lines.join("\n");
+}
+const fileName = () => "trip-log-" + (trip.tag.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "trip") + ".txt";
+
+async function copy() {
+  const text = logText(), box = $("out");
+  box.value = text; box.hidden = false;
+  try { await navigator.clipboard.writeText(text); say("Copied. Paste it into Budget when you’re home."); }
+  catch (e) {
+    box.focus(); box.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (x) { /* fall through */ }
+    say(ok ? "Copied. Paste it into Budget when you’re home." : "Couldn’t copy by itself: touch and hold the text below, then choose Copy.", !ok);
+  }
+}
+
+function download(text, name) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  link.download = name;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+}
+function savedFile(name) {
+  entries.forEach(e => filed.add(e.id));
+  $("dl").hidden = true;
+  say("Saved " + name + ". Each save has everything so far, so keep the latest one.");
+  render();
+}
+async function saveFile() {
+  const text = logText(), name = fileName(), file = new File([text], name, { type: "text/plain" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {   // the phone's share sheet: Save to Files, AirDrop, email...
+    try { await navigator.share({ files: [file], title: name }); savedFile(name); }
+    catch (e) {
+      if (e && e.name === "AbortError") return;                        // you closed the share sheet without saving
+      say("The share sheet didn’t finish. Tap Save log file to try again, or download it instead.", true);
+      $("dl").hidden = false;                                          // never downloads by itself after a share, so there can't be two files
+    }
+    return;
+  }
+  download(text, name);
+  savedFile(name);
+}
+
+// ---- loading a file: a trip file from Budget, or a log you saved earlier
+function loadTripFile(data) {
+  const ok = data && data.app === "budget-trip" && data.version === 1 && typeof data.tag === "string" && /^[A-Z]{3}$/.test(data.currency)
+    && /^\d{4}-\d{2}-\d{2}$/.test(data.made) && Array.isArray(data.items);
+  if (!ok) { say("That isn’t a trip file from Budget.", true, trip ? "msg" : "msg0"); return; }
+  const items = data.items.filter(i => i && typeof i.id === "string" && /^\d{4}-\d{2}-\d{2}$/.test(i.date) && typeof i.name === "string" && typeof i.amt === "number")
+    .map(i => ({ id: i.id, date: i.date, name: i.name, cat: String(i.cat || "Uncategorised"), memo: String(i.memo || ""), amt: i.amt,
+                 kids: (Array.isArray(i.kids) ? i.kids : []).filter(k => k && typeof k.amt === "number").map(k => ({ name: String(k.name || ""), amt: k.amt })) }));
+  const unsaved = entries.filter(e => !filed.has(e.id)).length;
+  if (trip && trip.tag !== data.tag && unsaved && confirmReplace !== data.tag) {
+    confirmReplace = data.tag;
+    say("You have " + unsaved + " logged entr" + (unsaved === 1 ? "y" : "ies") + " for “" + trip.tag + "” that aren’t in a saved file. Save them first, or choose this file again to replace them.", true);
+    return;
+  }
+  confirmReplace = null;
+  const same = trip && trip.tag === data.tag;
+  trip = { tag: data.tag, currency: data.currency, made: data.made, theme: data.theme || {}, items };
+  if (!same) { entries = []; rate = ""; $("rate").value = ""; currency = data.currency; filed.clear(); $("out").hidden = true; }
+  else if (currency !== HOME) currency = data.currency;
+  $("date").value = today();
+  save();
+  render();
+  say("Loaded “" + trip.tag + "”: " + items.length + " transaction" + (items.length === 1 ? "" : "s") + " from Budget.");
+}
+
+function loadLog(text) {
+  if (!trip) { say("Load a trip file first, then a log.", true, "msg0"); return; }
+  let tag = null, version = "", skipped = 0, added = 0;
+  const found = [];
+  text.split(/\r?\n/).forEach(raw => {
+    const line = raw.trim();
+    if (!line) return;
+    if (line.startsWith("#")) {
+      const t = /^#\s*tag:\s*(.*)$/i.exec(line), v = /^#\s*budget trip log v(\d+)/i.exec(line);
+      if (t) tag = t[1].trim();
+      if (v) version = v[1];
+      return;
+    }
+    const p = line.split("|").map(x => x.trim());
+    const good = p.length === 7 && /^\d{4}-\d{2}-\d{2}$/.test(p[0]) && number(p[1]) > 0 && (p[2] === HOME || (/^[A-Z]{3}$/.test(p[2]) && number(p[3]) > 0)) && p[6];
+    if (!good) { skipped++; return; }
+    found.push({ id: p[6], date: p[0], amount: Math.round(number(p[1]) * 100) / 100, currency: p[2], rate: p[2] === HOME ? "" : number(p[3]), note: p[4], reference: p[5] });
+  });
+  if (version !== "2") { say("That file isn’t a trip log from this page, so it wasn’t loaded.", true); return; }
+  if (tag !== null && tag !== trip.tag) { say("That log is for “" + tag + "”, not “" + trip.tag + "”, so it wasn’t loaded.", true); return; }
+  const have = new Set(entries.map(e => e.id));
+  found.forEach(e => { if (!have.has(e.id)) { have.add(e.id); entries.push(e); added++; } });
+  found.forEach(e => filed.add(e.id));
+  save();
+  say("Loaded " + added + (added === 1 ? " new entry." : " new entries.") + (skipped ? " " + skipped + " unreadable line(s) skipped." : ""), skipped > 0);
+  render();
+}
+
+function loadChosen() {
+  const file = $("load").files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    $("load").value = "";
+    const text = String(reader.result).replace(/^\uFEFF/, "");
+    if (text.trim().startsWith("{")) { try { loadTripFile(JSON.parse(text)); } catch (e) { say("That file couldn’t be read.", true, trip ? "msg" : "msg0"); } }
+    else loadLog(text);
+  };
+  reader.readAsText(file);
+}
+
+// ---- wiring
+$("loadFirst").onclick = $("loadBtn").onclick = () => $("load").click();
+$("load").onchange = loadChosen;
+$("fx").onclick = () => setCurrency(trip.currency);
+$("nzd").onclick = () => setCurrency(HOME);
+$("add").onclick = add;
+$("copy").onclick = copy;
+$("save").onclick = saveFile;
+$("dl").onclick = () => { download(logText(), fileName()); savedFile(fileName()); };
+$("clear").onclick = () => {
+  if (!pendingClear) { pendingClear = true; setTimeout(() => { pendingClear = false; render(); }, 4000); }
+  else { entries = []; pendingClear = false; $("out").hidden = true; save(); say("Cleared."); }
+  render();
+};
+["amt", "note", "ref", "rate"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") add(); }));
+
+loadSaved();
+$("date").value = today();
+$("rate").value = rate;
+save();
+render();
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* fine without it */ }
+try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) { /* works online only */ }
+</script>
+</body>
+</html>
